@@ -112,11 +112,21 @@ export type NegotiationMsgType =
 
 /** Default public relays for the prototype. Self-hosted relays get appended from config. */
 export const DEFAULT_RELAYS = [
+  // Order matters where callers take the first N. Probed 2026-09-07 from
+  // mainland China with VPN off (scripts/relay-probe.mjs): only these three
+  // connected — everything below them is blocked by the GFW.
+  'wss://relay.0xchat.com',
+  'wss://relay.nostr.wirednet.jp',
+  'wss://yabu.me',
+  // Reachable outside China. relay.nostr.band was dropped: it timed out
+  // even via VPN. nostr-pub.wellorder.net is actively refused from China.
   'wss://relay.damus.io',
   'wss://nos.lol',
   'wss://relay.primal.net',
   'wss://nostr.mom',
-  'wss://relay.nostr.band',
+  'wss://nostr.oxtr.dev',
+  'wss://relay.snort.social',
+  'wss://nostr-pub.wellorder.net',
 ];
 
 /** Demo verticals. */

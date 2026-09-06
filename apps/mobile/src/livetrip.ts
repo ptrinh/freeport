@@ -21,7 +21,19 @@ import * as nip04 from 'nostr-tools/nip04';
 
 export const TRIP_KIND = 30420;
 // Hardcoded on both sides so the relay list never has to ride in the link.
-const TRIP_RELAYS = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom', 'wss://relay.nostr.band'];
+// Same order as DEFAULT_RELAYS: China-reachable relays first.
+const TRIP_RELAYS = [
+  'wss://relay.0xchat.com',
+  'wss://relay.nostr.wirednet.jp',
+  'wss://yabu.me',
+  'wss://relay.damus.io',
+  'wss://nos.lol',
+  'wss://relay.primal.net',
+  'wss://nostr.mom',
+  'wss://nostr.oxtr.dev',
+  'wss://relay.snort.social',
+  'wss://nostr-pub.wellorder.net',
+];
 const TTL_SECONDS = 3 * 3600; // relays may drop the location after this
 
 export interface TripStatic {
