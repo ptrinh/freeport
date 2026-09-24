@@ -67,7 +67,7 @@ export function setTelemetryEnabled(on: boolean): void {
 /** The slice of the Sentry API low-level callers (perfProbe, the About
  *  self-test) actually use. */
 export interface SentryLike {
-  captureMessage: (message: string, context?: { level?: 'info' | 'warning' | 'error'; extra?: Record<string, unknown> }) => void;
+  captureMessage: (message: string, context?: { level?: 'info' | 'warning' | 'error'; extra?: Record<string, unknown>; tags?: Record<string, string>; fingerprint?: string[] }) => void;
 }
 
 /** The live Sentry module, or null when diagnostics are off / module absent.

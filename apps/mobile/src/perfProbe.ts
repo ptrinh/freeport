@@ -75,8 +75,13 @@ function report(tag: string, blockedMs: number, stalls: Array<{ ms: number; at: 
       .sort((a, b) => b.ms - a.ms)
       .slice(0, 15)
       .map((sp) => `${sp.l}:${sp.ms}ms@+${Math.max(0, sp.at - startedAt)}`);
-    S.captureMessage(`[fp-perf] ${tag}: js blocked ${Math.round(blockedMs)}ms / ${Math.round(windowMs)}ms`, {
+    // Constant message + fingerprint so every report groups into ONE issue per
+    // phase (launch/resume); the numbers live in tags/extra. Embedding them in
+    // the message made each distinct value a brand-new GlitchTip issue.
+    S.captureMessage(`[fp-perf] ${tag}: js blocked`, {
       level: 'info',
+      fingerprint: ['fp-perf', tag],
+      tags: { 'fp-perf.phase': tag, 'fp-perf.blocked_s': String(Math.round(blockedMs / 1000)) },
       extra: {
         tag,
         blockedMs: Math.round(blockedMs),
