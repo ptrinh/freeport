@@ -3,7 +3,7 @@
  * track negotiations. Mirrors packages/agent/src/transport.ts but with
  * React-state-friendly callbacks (React Native has WebSocket built in).
  */
-import { SimplePool } from 'nostr-tools/pool';
+import { SimplePool } from './pool';
 import { type Event, verifyEvent } from 'nostr-tools/pure';
 import { createRumor, createSeal, createWrap } from 'nostr-tools/nip59';
 import { getConversationKey as nip44ConvKey, decrypt as nip44Decrypt } from 'nostr-tools/nip44';

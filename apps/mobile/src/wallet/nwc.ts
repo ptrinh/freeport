@@ -8,7 +8,7 @@
  * the wallet connection is a separate, revocable identity). Responses come
  * back as kind-23195 events tagged with the request id.
  */
-import { SimplePool } from 'nostr-tools/pool';
+import { SimplePool } from '../pool';
 import { finalizeEvent, getPublicKey, type Event } from 'nostr-tools/pure';
 import { encrypt as nip04Encrypt, decrypt as nip04Decrypt } from 'nostr-tools/nip04';
 import type { ParsedDest, WalletBalance, WalletCapabilities, WalletInvoice, WalletProvider, WalletTx } from './types';

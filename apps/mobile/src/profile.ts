@@ -10,7 +10,7 @@
  */
 import { kvGet, kvSet } from './kv';
 import { scheduleCloudSync } from './cloudSync';
-import { SimplePool } from 'nostr-tools/pool';
+import { SimplePool } from './pool';
 import type { Signer } from './signer';
 
 const STORE_KEY = 'freeport.profile';

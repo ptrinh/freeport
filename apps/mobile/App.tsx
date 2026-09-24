@@ -86,7 +86,7 @@ import { decodeTripHash, subscribeTrip, type TripView, type TripUpdate } from '.
 import { checkForUpdate, useUpdateState, getTrack, applyTrack, trackSupported, reloadApp } from './src/updates';
 import { initLayoutDirection, applyLayoutDirection } from './src/rtl';
 import { useWebUpdateAvailable } from './src/webUpdate';
-import { SimplePool } from 'nostr-tools/pool';
+import { SimplePool } from './src/pool';
 import { currencyForCountry, matchLocation, flagEmoji, type Currency } from './src/locations';
 import { s, palette, applyTheme } from './src/ui/theme';
 import { isStandalonePWA, myPostTitle } from './src/ui/format';

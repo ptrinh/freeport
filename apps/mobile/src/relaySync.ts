@@ -12,7 +12,7 @@
  * The NWC wallet connection string rides along inside prefs; it's a
  * credential, which is why the payload is encrypted rather than plain NIP-78.
  */
-import { SimplePool } from 'nostr-tools/pool';
+import { SimplePool } from './pool';
 import { finalizeEvent, getPublicKey } from 'nostr-tools/pure';
 import * as nip44 from 'nostr-tools/nip44';
 import { DEFAULT_RELAYS } from '@freeport/protocol';
