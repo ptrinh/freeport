@@ -13,7 +13,23 @@ export function useRelayStatus(client: MobileClient | null, resumeTick: number) 
     // moment a socket comes back (and on resume, since this effect re-runs).
     let nextDialAt = 0;
     let dialDelay = 2500;
+    // `alive` + the dead-object guard: in Firefox a timer can outlive the
+    // compartment it touches (page unloading / bfcache, detached iframe,
+    // extension-wrapped timers) and every property access then throws
+    // "TypeError: can't access dead object" (GlitchTip #409). Once that
+    // happens nothing this closure holds is usable — stop ticking quietly.
+    let alive = true;
+    let id: ReturnType<typeof setInterval> | undefined;
+    const stop = () => { alive = false; if (id !== undefined) clearInterval(id); };
     const tick = () => {
+      if (!alive) return;
+      try { step(); } catch (e) {
+        // Message test, not instanceof: the TypeError may come from another realm.
+        if (/dead object/i.test(String((e as Error)?.message ?? e))) { stop(); return; }
+        throw e;
+      }
+    };
+    const step = () => {
       const n = client.connectedRelayCount();
       if (n > 0) { everUp = true; dialDelay = 2500; nextDialAt = 0; setNetStatus('online'); }
       else {
@@ -28,11 +44,11 @@ export function useRelayStatus(client: MobileClient | null, resumeTick: number) 
       }
     };
     tick();
-    const id = setInterval(tick, 2500);
+    if (alive) id = setInterval(tick, 2500);
     // Re-arm the connecting grace window on resume so a brief reconnect after
     // returning to the foreground doesn't flash "No network".
     t0 = Date.now(); everUp = false;
-    return () => clearInterval(id);
+    return stop;
   }, [client, resumeTick]);
 
   // Settle the StatusDot to a static dot once the connection has been 'online'
