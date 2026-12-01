@@ -5,21 +5,35 @@ name: Self-hosted image
 # (Raspberry Pi / amd64 servers).
 #  - push a tag `self-hosted-v*`: publish ghcr.io/ptrinh/freeport-self-hosted:<version> + :latest
 #  - workflow_dispatch: build only (no push) as validation.
+# Each architecture builds on a NATIVE runner: node under QEMU emulation
+# crashes with "Illegal instruction" on the arm64 build stage.
 on:
   workflow_dispatch:
   push:
     tags: ['self-hosted-v*']
 
+env:
+  IMAGE: ghcr.io/ptrinh/freeport-self-hosted
+
 jobs:
-  image:
-    runs-on: ubuntu-22.04
+  build:
+    name: build (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
-
-      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
 
       - name: Login to GHCR
@@ -30,17 +44,87 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Resolve version from tag
-        id: v
-        run: echo "version=${GITHUB_REF_NAME#self-hosted-v}" >> "$GITHUB_OUTPUT"
-
-      - name: Build (and push on tag)
+      - name: Build (validation only)
+        if: ${{ !startsWith(github.ref, 'refs/tags/self-hosted-v') }}
         uses: docker/build-push-action@v6
         with:
           context: .
           file: packages/freeport-self-hosted/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: ${{ startsWith(github.ref, 'refs/tags/self-hosted-v') }}
-          tags: |
-            ghcr.io/ptrinh/freeport-self-hosted:${{ steps.v.outputs.version || 'ci' }}
-            ghcr.io/ptrinh/freeport-self-hosted:latest
+          platforms: ${{ matrix.platform }}
+          push: false
+
+      - name: Build and push by digest
+        id: build
+        if: startsWith(github.ref, 'refs/tags/self-hosted-v')
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: packages/freeport-self-hosted/Dockerfile
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+
+      - name: Export digest
+        if: startsWith(github.ref, 'refs/tags/self-hosted-v')
+        run: |
+          mkdir -p /tmp/digests
+          echo "${{ steps.build.outputs.digest }}" > "/tmp/digests/${{ matrix.arch }}"
+
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/self-hosted-v')
+        with:
+          name: digest-${{ matrix.arch }}
+          path: /tmp/digests/*
+          retention-days: 1
+
+  publish:
+    name: publish
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/self-hosted-v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/digests
+          pattern: digest-*
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v3
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve version from tag
+        id: v
+        run: echo "version=${GITHUB_REF_NAME#self-hosted-v}" >> "$GITHUB_OUTPUT"
+
+      # Test the exact image that is about to be tagged, before any tag moves.
+      - name: Smoke test (health, version, web app)
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.v.outputs.version }}"
+          docker run -d --name fp -p 1988:1988 "${IMAGE}@$(cat /tmp/digests/amd64)"
+          for _ in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:1988/health >/tmp/health.json 2>/dev/null && break
+            sleep 2
+          done
+          cat /tmp/health.json
+          grep -q "\"version\":\"${VERSION}\"" /tmp/health.json
+          curl -fsS http://127.0.0.1:1988/ | grep -qi '<html'
+          docker rm -f fp
+
+      - name: Create multi-arch manifest
+        run: |
+          REFS=""
+          for f in /tmp/digests/*; do
+            REFS="$REFS ${IMAGE}@$(cat "$f")"
+          done
+          docker buildx imagetools create \
+            -t "${IMAGE}:${{ steps.v.outputs.version }}" \
+            -t "${IMAGE}:latest" \
+            $REFS
+          docker buildx imagetools inspect "${IMAGE}:${{ steps.v.outputs.version }}"
