@@ -63,7 +63,7 @@ describe('GET /health', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.ok).toBe(true);
-    expect(body.version).toBe('0.7.0');       // the mismatch the reviewer flagged
+    expect(body.version).toBe('0.7.1');       // the mismatch the reviewer flagged
     expect(body.name).toBe('freeport-nostr');
     expect(body.notify.enabled).toBe(true);
     expect(body.web.enabled).toBe(false);

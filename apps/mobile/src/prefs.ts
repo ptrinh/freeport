@@ -134,7 +134,10 @@ const DEFAULTS: Prefs = {
   sendLocationOnDeal: true,
   customMessage: '',
   autoSendCustomMessage: false,
-  telemetryEnabled: true,
+  // On by default in the hosted/store builds. The self-hosted image is built
+  // with EXPO_PUBLIC_SELF_HOSTED=1 (build-web.sh) and ships with it OFF: a box
+  // someone runs themselves should not phone home unless they opt in.
+  telemetryEnabled: process.env.EXPO_PUBLIC_SELF_HOSTED !== '1',
   experimentalChat: false,
   chatShowLastSeen: false,
   chatReceipts: false,

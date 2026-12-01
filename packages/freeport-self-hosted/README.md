@@ -69,6 +69,10 @@ PORT=1988 npm run start:http   # POST /mcp, GET /health
 
 `FREEPORT_RELAYS` (comma-separated wss URLs) overrides the default relay set.
 
+## Telemetry
+
+The web app bundled in the Docker image (`build-web.sh`) ships with anonymous analytics and crash reporting **off**; it can be turned on in Settings. The app still does a one-off IP country lookup (ipwho.is, falling back to ipapi.co) to pick a default region when location access is off.
+
 ## Scalability
 
 - **One shared `SimplePool`** — a single websocket per relay, multiplexed across all requests.

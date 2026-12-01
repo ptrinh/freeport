@@ -9,6 +9,10 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 MOBILE="$HERE/../../apps/mobile"
 OUT="$HERE/web-dist"
 
+# Self-hosted build: anonymous analytics + crash reports default to OFF (the
+# user can still turn them on in Settings). Read by apps/mobile/src/prefs.ts.
+export EXPO_PUBLIC_SELF_HOSTED=1
+
 echo "▸ Exporting web bundle (Expo)…"
 ( cd "$MOBILE" && npx expo export --platform web --output-dir "$HERE/.web-export" )
 
