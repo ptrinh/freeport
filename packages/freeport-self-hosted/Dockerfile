@@ -17,6 +17,8 @@ RUN npm install --no-audit --no-fund \
 # the cached export; drop this stage + its COPY in runtime for API-only images.
 # Runs on the BUILD platform: the exported bundle is platform-independent JS,
 # and Metro under qemu (arm64 cross-builds) is painfully slow.
+# EXPO_PUBLIC_SKIP_POSTINSTALL: the Breez React Native package would otherwise
+# download its Android/iOS binaries (with curl), which a web export never uses.
 FROM --platform=$BUILDPLATFORM node:22-alpine AS web
 RUN apk add --no-cache bash
 WORKDIR /repo
@@ -27,7 +29,7 @@ COPY packages/freeport-self-hosted packages/freeport-self-hosted
 COPY apps/mobile apps/mobile
 RUN npm install --no-audit --no-fund \
  && npm run build -w @freeport/protocol -w @freeport/agent \
- && npm install --no-audit --no-fund --prefix apps/mobile \
+ && EXPO_PUBLIC_SKIP_POSTINSTALL=1 npm install --no-audit --no-fund --prefix apps/mobile \
  && bash packages/freeport-self-hosted/build-web.sh
 
 FROM node:22-alpine AS runtime
